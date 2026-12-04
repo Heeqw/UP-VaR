@@ -1,0 +1,13 @@
+# 执行方案第 12 节。Python 3.11（conda create -n upvar python=3.11）
+numpy
+pandas>=2,<3
+scipy
+yfinance
+akshare
+arch
+matplotlib
+pyyaml
+pytest
+# 只有 P1 复现 E0 时需要（或者把 core/model_scores.py 开头的 darts 导入挪进函数里）：
+# darts
+# prophet

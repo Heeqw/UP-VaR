@@ -1,0 +1,64 @@
+# UP-VaR 全局配置（P5 维护）。
+# 第 1 段与《UP-VaR_项目执行方案》4.6 节逐字一致；第 2 段是集成需要的补充项。
+# M0 之后修改任何键都要在群里说一声，并同步改 tests/test_interfaces.py。
+
+# ---------------------------------------------------------------- 4.6 节原文
+dev:      [SPY, QQQ, NVDA, BTC-USD]
+heldout:  [AAPL, GLD, TLT, ETH-USD, CSI300]
+synthetic: [SYN-garch, SYN-crisis]
+start: "2018-01-01"
+end: "2026-11-30"
+test_start: "2020-01-01"
+alphas: [0.05, 0.025, 0.01]
+periods:
+  covid:      ["2020-02-15", "2020-04-30"]
+  hike2022:   ["2022-01-01", "2022-12-31"]
+  stress2526: [null, null]                     # P3 填
+forecast: {ewma_lambda: 0.94, ar1_window: 500, garch_refit_every: 20}
+correction: {k_J: 0.75, k_S: 3.44, floor: null}   # floor 由 P2 的模拟确定
+log_domain: {score_clip: 50}
+online:
+  sfogd_lrs: [0.01, 0.1, 1.0, 10.0]
+  aci_lrs: [0.001, 0.01, 0.05]
+  dtaci: {lrs: [0.001, 0.002, 0.004, 0.008, 0.016, 0.032, 0.064, 0.128], sigma: 0.001, eta: 2.718281828}
+tests: {level: 0.05, dm_hac_lags: 5}
+strategy: {enabled: false, w_max: 1.0, delta: 0.0, cost_bps: [0, 5, 10, 20], sigma_target: warmup_median}
+seed: 2026
+
+# ---------------------------------------------------------------- 集成补充（P5）
+paths:
+  panel: data/panel                 # data/panel/{ticker}.csv
+  results: results                  # 开发集 + 合成数据的结果
+  heldout_results: results_heldout  # 留出集结果：M3 之前只有 P5 运行，不进 git
+heldout_released: false             # M3 时由 P5 改成 true
+
+# 合成数据：data/panel/ 下没有对应文件时，run_experiments 调用 synthetic.garch_t_panel 现场生成
+syn: {T: 2500}
+
+# 方法分组（名字必须符合 4.3 节，upvar/naming.py 会检查）
+methods:
+  ours:        [UP-S-log-std]
+  up_ablation: [UP-none-lin-std, UP-J-lin-std, UP-S-lin-std, UP-none-log-std, UP-J-log-std, UP-S-log-ret]
+  kt:          [KT, KT-S-log]
+  sfogd:       [SFOGD0.01, SFOGD0.1, SFOGD1, SFOGD10]     # 与 online.sfogd_lrs 一一对应
+  aci:         [ACI0.001, ACI0.01, ACI0.05]               # 与 online.aci_lrs 一一对应
+  dtaci:       [DtACI-raw, DtACI-cap]
+  baselines:   [HS250, RM, GARCHt]
+  oracle:      [ORACLE]                                   # 只在合成数据上运行
+
+# 实验 → 方法组 × 波动率 × 评估区间（第 7 节）
+experiments:
+  E1:  {groups: [ours, up_ablation, kt, sfogd, aci, dtaci, baselines, oracle], vols: [ewma], periods: [test], dm: true}
+  E2:  {groups: [ours, up_ablation, kt, sfogd, aci, dtaci, baselines], vols: [ewma], periods: [covid, hike2022, stress2526]}
+  E3:  {groups: [ours, up_ablation], vols: [ewma], periods: [test]}
+  E3b: {groups: [ours, kt, dtaci], vols: [ewma], periods: [test]}
+  E4:  {groups: [ours, sfogd, aci], vols: [ewma], periods: [test]}
+  E5:  {groups: [ours, up_ablation], vols: [ewma], periods: [test], mech_methods: [UP-none-lin-std, UP-S-lin-std, UP-S-log-std]}
+  E6:  {groups: [ours, up_ablation, kt, sfogd, aci, dtaci, baselines, oracle], vols: [garch], periods: [test]}
+  E7:  {groups: [ours, sfogd, dtaci, baselines], vols: [ewma], periods: [test], strategy_methods: [RM, SFOGD1, DtACI-cap, UP-S-log-std]}
+
+# DM 检验的比较对（第 6 节 P4：至少这三组）
+dm_pairs:
+  - [UP-S-log-std, DtACI-cap]
+  - [UP-S-log-std, SFOGD1]
+  - [UP-S-log-std, GARCHt]
