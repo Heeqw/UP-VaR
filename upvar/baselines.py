@@ -6,39 +6,58 @@
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from scipy import stats
 
-from upvar._stub import stub
+
+def _validate_alpha(alpha: float) -> float:
+    a = float(alpha)
+    if not (0.0 < a < 1.0):
+        raise ValueError(f"alpha 必须在 (0, 1) 内，收到 {alpha!r}")
+    return a
 
 
-def _placeholder(panel, alpha) -> pd.Series:
-    return stats.norm.ppf(1 - alpha) * panel["sig_ewma"] - panel["mu_zero"]
-
-
-@stub("P4")
 def var_hs(panel, alpha, window=250) -> pd.Series:
-    """历史模拟法：过去 window 个收益的经验 α 分位数取负。
+    """历史模拟法：严格使用 t−1 日及以前最近 window 个有效收益的经验 α 分位数取负。
 
-    TODO(P4): 实现。占位实现：z_{1−α}·sig_ewma。
+    时间约定：第 t 行仅依赖 r[:t]，保证严格无前视（no look-ahead）。
     """
-    return _placeholder(panel, alpha).rename("var")
+    a = _validate_alpha(alpha)
+    w = int(window)
+    if w < 1:
+        raise ValueError(f"window 必须 >= 1，收到 {window!r}")
+
+    r_past = panel["r"].astype(float).shift(1)
+    q = r_past.rolling(window=w, min_periods=w).quantile(a)
+    return (-q).rename("var").astype(float)
 
 
-@stub("P4")
 def var_riskmetrics(panel, alpha) -> pd.Series:
-    """RiskMetrics：z_{1−α}·σ̂_EWMA（λ=0.94）。
+    """RiskMetrics：z_{1−α}·σ̂_EWMA − μ̂_0（λ=0.94）。"""
+    a = _validate_alpha(alpha)
+    z = float(stats.norm.ppf(1.0 - a))
+    sig = panel["sig_ewma"].astype(float)
+    mu = panel["mu_zero"].astype(float)
+    return (z * sig - mu).rename("var").astype(float)
 
-    TODO(P4): 实现。占位实现：z_{1−α}·sig_ewma。
-    """
-    return _placeholder(panel, alpha).rename("var")
 
-
-@stub("P4")
 def var_garch_t(panel, alpha) -> pd.Series:
-    """GARCH(1,1)-t：用 panel 的 sig_garch 与 nu_garch。
+    """GARCH(1,1)-t：σ̂_garch · t_ν^{-1}(1−α) · √((ν−2)/ν) − μ̂_0。
 
-    自查：在 SYN-garch 上给定真实参数时与 var_true 逐位相等。
-    TODO(P4): 实现。占位实现：z_{1−α}·sig_ewma。
+    自查：在 SYN-garch 上给定真实参数（sig_garch=sig_true, nu_garch=nu, mu_zero=0）时
+    与 var_true 逐位相等。
     """
-    return _placeholder(panel, alpha).rename("var")
+    a = _validate_alpha(alpha)
+    sig = panel["sig_garch"].to_numpy(dtype=float)
+    nu = panel["nu_garch"].to_numpy(dtype=float)
+    mu = panel["mu_zero"].to_numpy(dtype=float)
+
+    out = np.full(len(panel), np.nan, dtype=float)
+    valid = np.isfinite(sig) & np.isfinite(nu) & (nu > 2.0) & np.isfinite(mu)
+    if np.any(valid):
+        nu_v = nu[valid]
+        q_t = stats.t.ppf(1.0 - a, df=nu_v)
+        scale = np.sqrt((nu_v - 2.0) / nu_v)
+        out[valid] = sig[valid] * q_t * scale - mu[valid]
+    return pd.Series(out, index=panel.index, name="var", dtype=float)
