@@ -1,0 +1,12 @@
+[project]
+name = "upvar"
+version = "0.1.0"
+description = "UP-VaR: tuning-free online conformal VaR at the Basel 99% level"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+norecursedirs = ["third_party", "results", "results_heldout", "data", ".git", ".venv*"]
+addopts = "-ra"
+filterwarnings = ["ignore::upvar._stub.StubWarning"]

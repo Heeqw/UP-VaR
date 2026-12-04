@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv*/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 结果：大文件和每次都会变的内容不进 git，一条命令即可重新生成
+results/cache/
+results/logs/
+results/var/
+results/strategy/
+*.tmp
+
+# 留出集结果：M3 之前只由 P5 保管，绝不提交
+results_heldout/
+results*_heldout/
+
+# 原仓库的个人文件
+third_party/up_for_ocp/.cache/
+third_party/up_for_ocp/scratch.ipynb
+third_party/up_for_ocp/testdata.npz
