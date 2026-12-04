@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Summary statistics of daily log-returns in the test period (2020--2026), grouped by development and held-out sets.}
+\label{tab:data-summary}
+\small
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Set & Ticker & $N_{\text{all}}$ & $N_{\text{test}}$ & Mean (bps) & Std (\%) & Ann. Vol (\%) & Skew & Kurt & $q_{1\%}$ (\%) \\
+\midrule
+Dev & SPY & 2240 & 1737 & 5.29 & 1.27 & 20.17 & -0.542 & 13.43 & -3.68 \\
+Dev & QQQ & 2240 & 1737 & 6.73 & 1.59 & 25.21 & -0.351 & 6.75 & -4.41 \\
+Dev & NVDA & 2240 & 1737 & 18.78 & 3.32 & 52.77 & 0.299 & 6.22 & -8.09 \\
+Dev & BTC-USD & 3256 & 2526 & 8.37 & 3.14 & 59.90 & -1.289 & 22.19 & -8.47 \\
+\midrule
+Held-out & AAPL & 2240 & 1737 & 9.28 & 1.95 & 31.03 & -0.014 & 6.37 & -5.12 \\
+Held-out & GLD & 2240 & 1737 & 4.86 & 1.19 & 18.88 & -0.742 & 6.33 & -3.51 \\
+Held-out & TLT & 2240 & 1737 & -1.72 & 1.03 & 16.35 & 0.085 & 4.63 & -2.50 \\
+Held-out & ETH-USD & 3256 & 2526 & 10.10 & 4.20 & 80.17 & -0.997 & 15.75 & -11.73 \\
+Held-out & CSI300 & 2161 & 1674 & 0.03 & 1.19 & 18.94 & -0.238 & 5.59 & -3.21 \\
+\bottomrule
+\end{tabular}
+\end{table}
