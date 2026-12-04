@@ -13,7 +13,7 @@ alphas: [0.05, 0.025, 0.01]
 periods:
   covid:      ["2020-02-15", "2020-04-30"]
   hike2022:   ["2022-01-01", "2022-12-31"]
-  stress2526: [null, null]                     # P3 填
+  stress2526: ["2025-02-19", "2025-06-26"]     # P3 填：SPY 2025-2026 最大回撤（-18.76%）峰值至修复区间
 forecast: {ewma_lambda: 0.94, ar1_window: 500, garch_refit_every: 20}
 correction: {k_J: 0.75, k_S: 3.44, floor: null}   # floor 由 P2 的模拟确定
 log_domain: {score_clip: 50}
