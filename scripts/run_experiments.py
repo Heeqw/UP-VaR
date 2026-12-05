@@ -215,7 +215,7 @@ def dm_rows(var_df: pd.DataFrame, ticker: str, alphas: list, methods: list, cfg:
 
 def mech_rows(var_df: pd.DataFrame, ticker: str, alphas: list, methods: list, cfg: dict) -> list:
     from upvar.corrections import alpha_eff
-    from upvar.mechanism import EMPIRICAL_COLS, halflife_empirical, halflife_theory
+    from upvar.mechanism import EMPIRICAL_COLS, betting_fraction, halflife_empirical, halflife_theory
     rows = []
     for alpha in alphas:
         for m in methods:
@@ -226,10 +226,15 @@ def mech_rows(var_df: pd.DataFrame, ticker: str, alphas: list, methods: list, cf
             emp = halflife_empirical(s["var"], s["breach"])
             if list(emp.columns) != EMPIRICAL_COLS:
                 raise KeyError(f"halflife_empirical 必须返回列 {EMPIRICAL_COLS}")
-            # TODO(P2): 确认理论半衰期里 β 的取法；这里用 UP 的初始押注比例
+            # β 的取法（P2 已确认）：用该序列的实测突破率反推事件当时的押注比例
+            # β = (x − α)/(α(1−α))，而不是初始值 β₀。β₀ 对应“每天都突破”，任何 α 下都给 ≈1.4 天。
+            # 突破率取测试期（与 E5 的 periods=[test] 一致），预热期的突破不计入。
             a_eff = alpha_eff(alpha, parse_method(m).correction, int(s["var"].notna().sum()), cfg)
-            beta0 = 0.5 * (1 / a_eff - 1 / (1 - a_eff))
-            theory = halflife_theory(a_eff, beta0)
+            lo, hi = _period_bounds("test", cfg)
+            s_test = s[(s.index >= lo) & (s.index <= hi)]
+            breach_rate = float(s_test["breach"].astype(float).mean()) if len(s_test) else 0.0
+            beta = betting_fraction(a_eff, breach_rate) if 0.0 < breach_rate < 1.0 else 0.0
+            theory = halflife_theory(a_eff, beta)
             for _, e in emp.iterrows():
                 rows.append({"ticker": ticker, "alpha": alpha, "method": m, "event_date": e["event_date"],
                              "jump": float(e["jump"]), "halflife_theory": float(theory),
