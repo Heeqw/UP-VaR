@@ -1,0 +1,41 @@
+\begin{table}[t]
+\centering
+\caption{Learning-rate sensitivity and the cost of being tuning-free. Gap reports the relative tick loss increase of UP-VaR over each method (median [min, max] across assets).}
+\label{tab:cost-tuning-free}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+$\alpha$ & Method & Pass & Breach (\%) & Tick Loss (bps) & UP-VaR Gap (\%) \\
+\midrule
+5.0\% & SF-OGD (0.01) & 0/4 & 29.50 & 50.14 & -- \\
+5.0\% & SF-OGD (0.1) & 0/4 & 7.57 & 26.44 & -- \\
+5.0\% & SF-OGD (1.0) & 4/4 & 5.21 & 26.36 & -- \\
+5.0\% & SF-OGD (10) & 3/4 & 5.09 & 29.15 & -- \\
+5.0\% & ACI (0.001) & 4/4 & 5.16 & 26.12 & -- \\
+5.0\% & ACI (0.01) & 4/4 & 5.15 & 26.79 & -- \\
+5.0\% & ACI (0.05) & 3/4 & 5.07 & 27.43 & -- \\
+5.0\% & SFOGD-OracleLR & 4/4 & 5.21 & 26.36 & -- \\
+5.0\% & ACI-OracleLR & 4/4 & 5.17 & 26.10 & -- \\
+\midrule
+2.5\% & SF-OGD (0.01) & 0/4 & 28.99 & 46.98 & -- \\
+2.5\% & SF-OGD (0.1) & 0/4 & 5.76 & 17.33 & -- \\
+2.5\% & SF-OGD (1.0) & 4/4 & 2.65 & 16.16 & -- \\
+2.5\% & SF-OGD (10) & 4/4 & 2.59 & 18.32 & -- \\
+2.5\% & ACI (0.001) & 4/4 & 2.40 & 16.11 & -- \\
+2.5\% & ACI (0.01) & 4/4 & 2.66 & 16.85 & -- \\
+2.5\% & ACI (0.05) & 4/4 & 2.54 & 16.76 & -- \\
+2.5\% & SFOGD-OracleLR & 4/4 & 2.65 & 16.16 & -- \\
+2.5\% & ACI-OracleLR & 4/4 & 2.52 & 16.09 & -- \\
+\midrule
+1.0\% & SF-OGD (0.01) & 0/4 & 28.73 & 45.03 & -- \\
+1.0\% & SF-OGD (0.1) & 0/4 & 4.70 & 11.02 & -- \\
+1.0\% & SF-OGD (1.0) & 4/4 & 1.02 & 8.24 & -- \\
+1.0\% & SF-OGD (10) & 4/4 & 1.07 & 9.76 & -- \\
+1.0\% & ACI (0.001) & 4/4 & 0.75 & 8.48 & -- \\
+1.0\% & ACI (0.01) & 4/4 & 1.05 & 8.76 & -- \\
+1.0\% & ACI (0.05) & 4/4 & 1.08 & 8.40 & -- \\
+1.0\% & SFOGD-OracleLR & 4/4 & 1.02 & 8.24 & -- \\
+1.0\% & ACI-OracleLR & 4/4 & 1.05 & 8.31 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
