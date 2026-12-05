@@ -528,18 +528,22 @@ def _make_fig4_rolling_breach(results_dir: Path, out_dir: Path, cfg: dict) -> li
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     if handles:
+        ncol = 3 if len(labels) == 6 else min(len(labels), 5)
+        top_adj = 0.76 if len(labels) > ncol else 0.80
         fig.legend(
             handles,
             labels,
             loc="upper center",
             bbox_to_anchor=(0.5, 1.03),
-            ncol=min(len(labels), 5),
+            ncol=ncol,
             frameon=False,
             fontsize=7.8,
-            columnspacing=1.1,
+            columnspacing=1.2,
             handlelength=2.0,
         )
-    fig.subplots_adjust(top=0.80, bottom=0.16, left=0.12, right=0.98, wspace=0.10)
+    else:
+        top_adj = 0.88
+    fig.subplots_adjust(top=top_adj, bottom=0.16, left=0.12, right=0.98, wspace=0.10)
     return [savefig(fig, out_dir / "fig4_rolling_breach.pdf")]
 
 
