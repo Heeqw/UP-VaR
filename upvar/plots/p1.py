@@ -92,11 +92,16 @@ def _tab4_ablation(results_dir: Path, out_dir: Path) -> list:
         print("p1/tab4 skip: missing results/tests/var_tests.csv (build after P4 evaluate runs E3)")
         return []
     df = pd.read_csv(src)
+    # E3/E3b 口径：开发集测试期（执行方案 §7：E3/E3b periods=[test]）。
+    for col, val in (("set", "dev"), ("period", "test")):
+        if col in df.columns:
+            df = df[df[col] == val]
     df = df[(df["vol"] == "ewma") & (df["method"].isin(E3_METHODS))]
     if df.empty:
         return []
     piv = df.pivot_table(index="method", columns="alpha",
-                         values=["pass_both", "tick_loss"], aggfunc="sum")
+                         values=["pass_both", "tick_loss"],
+                         aggfunc={"pass_both": "sum", "tick_loss": "mean"})
     out_csv = out_dir / "tab4_ablation.csv"
     piv.to_csv(out_csv)
     tex = out_csv.with_suffix(".tex")
