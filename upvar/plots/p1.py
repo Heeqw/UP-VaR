@@ -100,18 +100,36 @@ def _tab4_ablation(results_dir: Path, out_dir: Path) -> list:
     out_csv = out_dir / "tab4_ablation.csv"
     piv.to_csv(out_csv)
     tex = out_csv.with_suffix(".tex")
-    tex.write_text(piv.to_latex(float_format="%.4g") + "\n", encoding="utf-8")
+    tex.write_text(_plain_latex(piv) + "\n", encoding="utf-8")
     return [out_csv, tex]
+
+
+def _plain_latex(piv: pd.DataFrame) -> str:
+    """不依赖 jinja2 的最小 booktabs 表格（pandas to_latex 在本环境缺依赖）。"""
+    cols = ["method"] + [f"{a} {b}" for b in piv.columns.levels[0] for a in piv.columns.levels[1]]
+    lines = [r"\begin{tabular}{l" + "r" * (len(cols) - 1) + "}", r"\toprule",
+             " & ".join(cols) + r" \\", r"\midrule"]
+    for m in piv.index:
+        vals = []
+        for b in piv.columns.levels[0]:
+            for a in piv.columns.levels[1]:
+                v = piv.loc[m, (b, a)]
+                vals.append(f"{v:.4g}")
+        lines.append(f"{m} & " + " & ".join(vals) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
 
 
 def make(results_dir: Path, out_dir: Path, cfg: dict) -> list:
     """生成 P1 负责的全部图表，返回写出的文件路径列表。"""
     results_dir, out_dir = Path(results_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    tables_dir = results_dir / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
     outs = []
     for p in (_fig2_e0(results_dir, out_dir), _fig3_paths(results_dir, out_dir)):
         if p is not None:
             outs.append(p)
-    outs.extend(_tab4_ablation(results_dir, out_dir))
+    outs.extend(_tab4_ablation(results_dir, tables_dir))
     print(f"p1: {len(outs)} files" + "".join(f"\n  {p}" for p in outs))
     return outs
