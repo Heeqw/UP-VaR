@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Robustness to the base volatility model (E6, H8): EWMA vs.\ rolling GARCH(1,1)-$t$ $\hat\sigma_t$, dev and held-out assets, test period. Pass = both Kupiec and Christoffersen independence tests pass at 5\%; tick loss and p95 VaR are means at $\alpha=1\%$. Classical baselines do not use $\hat\sigma_t$ and are repeated for reference.}
+\label{tab:vol-robustness}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Pass both} & \multicolumn{2}{c}{Tick loss (bps), $\alpha$=1\%} & \multicolumn{2}{c}{p95 VaR, $\alpha$=1\%} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Method & EWMA & GARCH & EWMA & GARCH & EWMA & GARCH \\
+\midrule
+\textbf{UP-VaR} & 27/27 & 25/27 & 8.29 & 8.43 & 14.2\% & 13.7\% \\
+UP-S-lin & 24/27 & 26/27 & 11.33 & 11.95 & 25.4\% & 26.6\% \\
+UP-OCP & 0/27 & 0/27 & 9.19 & 8.86 & 16.4\% & 15.5\% \\
+KT & 0/27 & 0/27 & 8.20 & 8.21 & 7.4\% & 6.9\% \\
+KT-S-log & 14/27 & 13/27 & 7.91 & 7.86 & 7.5\% & 7.0\% \\
+DtACI (raw) & 26/27 & 24/27 & 7.84 & 7.46 & 12.0\% & 12.6\% \\
+DtACI (cap) & 26/27 & 26/27 & 10.34 & 9.69 & 24.1\% & 20.4\% \\
+SF-OGD 0.1 & 0/27 & 0/27 & 9.95 & 10.35 & 5.7\% & 5.2\% \\
+SF-OGD 1 & 25/27 & 27/27 & 7.53 & 7.40 & 10.2\% & 9.4\% \\
+ACI 0.01 & 27/27 & 27/27 & 7.84 & 7.65 & 12.2\% & 11.3\% \\
+GARCH-t & 19/27 & 19/27 & 7.23 & 7.23 & 8.6\% & 8.6\% \\
+RiskMetrics & 8/27 & 8/27 & 7.77 & 7.77 & 7.7\% & 7.7\% \\
+HS-250 & 9/27 & 9/27 & 8.36 & 8.36 & 8.0\% & 8.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}

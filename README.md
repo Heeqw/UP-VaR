@@ -65,6 +65,11 @@ python scripts/hash_results.py runA runB                            # 比较两�
 - 留出集结果写到 `results_heldout/`，已在 `.gitignore` 中，不会被提交；
 - M3 时 P5 把 `config.yaml` 的 `heldout_released` 改成 `true` 并一次性公布。
 
+**2026-12-09 已公布（M3）。** 留出集用冻结后的代码只跑了一次（`--unlock-heldout`，结果先写在 `results_heldout/`），
+公布时把缓存原样移进 `results/` 再汇总（630 个任务全部命中缓存，数字与锁定时完全一致）。
+开发集 vs 留出集的对照见 `results/tables/tab6_dev_vs_heldout.csv`（第 9 节 H1–H7，方向全部一致），
+留出集逐方法结果见 `tabA1_heldout_results.csv`。正文的表 3/3b/5、图 5/8 仍只用开发集（`upvar/plots/p4.py` 里已按 set 过滤）。
+
 ## M0 前请确认的约定
 
 执行方案没写死、骨架里先这样定的地方。有异议请在 M0 之前提出：
@@ -80,7 +85,7 @@ python scripts/hash_results.py runA runB                            # 比较两�
 | 7 | `dm.csv` 没有 `vol` 列，所以 DM 检验只对 EWMA 做（E1）。E6 若也要 DM，需要给 `dm.csv` 加 `vol` 列 | P4 |
 | 8 | 基线不依赖 σ̂ 的选择；E6 时照样计算，`vol` 列标成 `garch`，方便按 vol 切片对比 | P4 |
 | 9 | E5 中理论半衰期的 β **已由 P2 定为 `(x − α_eff)/(α_eff(1−α_eff))`**，x 取测试期实测突破率（`mechanism.betting_fraction`）。原定的初始押注比例 β₀ 对应 x=1/2（每天都突破），任何 α 下都给 ≈1.4 天，与实测无关，已弃用 | P2 |
-| 10 | 仓位控制结果 `results/strategy/{ticker}.csv` 的列为暂定（见 `io.SCHEMAS['strategy']`） | P5 |
+| 10 | 仓位控制（E7，已实现）：`results/strategy/{ticker}.csv` 的列见 `io.SCHEMAS['strategy']`，体积大不进 git；汇总在 `results/tables/tab7_*.csv`。σ_target 取预热期 `sig_ewma` 中位数；VaR=+inf 时空仓，NaN 时不交易 | P5 |
 
 ## P2 侧的约定与发现（写论文和实现时请按这些来）
 
