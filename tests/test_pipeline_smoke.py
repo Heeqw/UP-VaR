@@ -44,7 +44,17 @@ def test_syn_end_to_end(tmp_path: Path):
     assert figs.returncode == 0, figs.stdout + figs.stderr
 
 
-def test_heldout_locked_by_default(tmp_path: Path):
-    p = _run("--exp", "E1", "--set", "heldout", "--dry-run", "--results-dir", str(tmp_path / "r"))
+def test_heldout_locked_until_released(tmp_path: Path):
+    """M3 之前（heldout_released: false）留出集默认锁住；公布之后（仓库当前配置）照常运行。"""
+    cfg = load_config()
+    cfg["heldout_released"] = False
+    cpath = tmp_path / "config_pre_m3.yaml"
+    cpath.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    p = _run("--exp", "E1", "--set", "heldout", "--dry-run", "--config", str(cpath), "--results-dir", str(tmp_path / "r"))
     assert p.returncode == 0
     assert "VaR 任务 0 个" in p.stdout and "--unlock-heldout" in p.stdout
+
+    cfg["heldout_released"] = True
+    cpath.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    p = _run("--exp", "E1", "--set", "heldout", "--dry-run", "--config", str(cpath), "--results-dir", str(tmp_path / "r"))
+    assert p.returncode == 0 and "VaR 任务 0 个" not in p.stdout and "--unlock-heldout" not in p.stdout
