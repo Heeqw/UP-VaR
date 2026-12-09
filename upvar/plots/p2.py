@@ -162,30 +162,46 @@ def _make_fig7_bias_vs_alpha(sim: pd.DataFrame, out_dir: Path, cfg: dict) -> lis
 
 # --------------------------------------------------------------------------- 图 6：半衰期
 def _make_fig6_halflife(mech: pd.DataFrame | None, out_dir: Path) -> list[Path]:
-    """图 6：理论半衰期 vs 实测半衰期（log-log 散点，对角线为 y=x）。"""
+    """图 6：理论半衰期 vs 实测半衰期（log-log 散点 + 每方法的中位数大点，对角线为 y=x）。
+
+    实测半衰期是长尾的（少数事件在样本内根本没回落到一半），散点只画到 99 分位以内，
+    轴范围按数据定，避免被长尾拉出一片空白。
+    """
     if mech is None or mech.empty:
         return []
     sub = mech[(mech["halflife_theory"].notna()) & np.isfinite(mech["halflife_theory"])
-               & np.isfinite(mech["halflife_empirical"]) & (mech["halflife_theory"] > 0)]
+               & np.isfinite(mech["halflife_empirical"]) & (mech["halflife_theory"] > 0)
+               & (mech["halflife_empirical"] > 0)]
     if sub.empty:
         return []
 
     methods = sorted(sub["method"].unique())
     cmap = plt.get_cmap("viridis")
-    fig, ax = plt.subplots(figsize=(WIDTH_FULL * 0.55, 2.6))
+    hi_pct = float(np.quantile(sub["halflife_empirical"], 0.99))
+    hi_th = float(sub["halflife_theory"].max())
+    lo = max(0.5, float(min(sub["halflife_theory"].min(), sub["halflife_empirical"].min())) * 0.7)
+    hi = max(hi_pct, hi_th) * 1.25
+
+    fig, ax = plt.subplots(figsize=(WIDTH_FULL * 0.55, 2.7))
     for i, m in enumerate(methods):
         sm = sub[sub["method"] == m]
-        ax.scatter(sm["halflife_theory"], sm["halflife_empirical"], s=9, alpha=0.6,
-                   color=cmap(i / max(len(methods) - 1, 1)), label=m)
-    lo = max(1e-1, float(min(sub["halflife_theory"].min(), sub["halflife_empirical"].min())))
-    hi = float(max(sub["halflife_theory"].max(), sub["halflife_empirical"].max())) * 1.5
+        color = cmap(i / max(len(methods) - 1, 1))
+        vis = sm[(sm["halflife_empirical"] >= lo) & (sm["halflife_empirical"] <= hi)]
+        ax.scatter(vis["halflife_theory"], vis["halflife_empirical"], s=7, alpha=0.28,
+                   color=color, linewidths=0)
+        ax.scatter([sm["halflife_theory"].median()], [sm["halflife_empirical"].median()],
+                   s=52, color=color, edgecolors="white", linewidths=0.8,
+                   label=f"{m} (median)", zorder=5)
+
     ax.plot([lo, hi], [lo, hi], color="black", linestyle=":", linewidth=0.9, label="$y=x$")
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlabel("Theoretical half-life $\\ln 2/(\\alpha_{\\mathrm{eff}}\\beta_t)$ (days)")
+    ax.set_xlabel(r"Theoretical half-life $\ln 2/(\alpha_{\mathrm{eff}}\beta_t)$ (days)")
     ax.set_ylabel("Empirical half-life (days)")
     ax.set_title("Post-breach decay: theory vs realisation")
-    ax.legend(frameon=False, fontsize=7)
+    ax.legend(frameon=False, fontsize=6.5, loc="upper left")
     fig.tight_layout()
     return [savefig(fig, out_dir / "fig6_halflife.pdf")]
 
