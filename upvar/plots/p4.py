@@ -826,6 +826,10 @@ def make(results_dir: Path, out_dir: Path, cfg: dict) -> list:
 
     vt = read_csv(vt_path, "var_tests")
     dm = read_csv(dm_path, "dm") if dm_path.exists() else None
+    # 正文的表 3/3b/5、图 5/8 只用开发集（论文第 6 节的数字都来自开发集）。M3 公布留出集之后，
+    # 留出集由 P5 的表 6（开发集 vs 留出集）和附录表 A1 汇报，不混进这里，保证正文数字仍能追溯到这些 CSV。（P5 集成）
+    if (vt["set"] == "dev").any():
+        vt = vt[vt["set"] == "dev"]
 
     files: list[Path] = []
     files.extend(_make_table3(vt, dm, tables_dir))
