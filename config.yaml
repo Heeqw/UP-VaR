@@ -22,7 +22,7 @@ online:
   aci_lrs: [0.001, 0.01, 0.05]
   dtaci: {lrs: [0.001, 0.002, 0.004, 0.008, 0.016, 0.032, 0.064, 0.128], sigma: 0.001, eta: 2.718281828}
 tests: {level: 0.05, dm_hac_lags: 5}
-strategy: {enabled: false, w_max: 1.0, delta: 0.0, cost_bps: [0, 5, 10, 20], sigma_target: warmup_median}
+strategy: {enabled: true, w_max: 1.0, delta: 0.0, cost_bps: [0, 5, 10, 20], sigma_target: warmup_median}   # P5：E7 已实现，开启
 seed: 2026
 
 # ---------------------------------------------------------------- 集成补充（P5）
@@ -30,7 +30,7 @@ paths:
   panel: data/panel                 # data/panel/{ticker}.csv
   results: results                  # 开发集 + 合成数据的结果
   heldout_results: results_heldout  # 留出集结果：M3 之前只有 P5 运行，不进 git
-heldout_released: false             # M3 时由 P5 改成 true
+heldout_released: true              # M3：P5 已于 2026-12-09 公布（原为 false）
 
 # 合成数据：data/panel/ 下没有对应文件时，run_experiments 调用 synthetic.garch_t_panel 现场生成
 syn: {T: 2500}

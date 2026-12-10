@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{VaR-based position sizing (E7, optional): $w_t=\min(1,\kappa/\mathrm{VaR}_t)$ with $\kappa=z_{1-\alpha}\sigma_{\rm target}$ and $\sigma_{\rm target}$ the warm-up median of $\hat\sigma_t$, $\alpha=1\%$, 10\,bps per unit turnover, test period 2020--2026. Means over assets; sizing by the RiskMetrics VaR is exactly volatility targeting. Infinite VaR means a zero position.}
+\label{tab:position-sizing}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Set & Method & Ann.\ return & Ann.\ vol & Sharpe & Max DD & Turnover \\
+\midrule
+Dev & Buy \& hold & 32.6\% & 36.9\% & 0.85 & 53.0\% & 0.0 \\
+ & RiskMetrics & 25.6\% & 28.7\% & 0.89 & 41.5\% & 3.2 \\
+ & SF-OGD 1 & 21.6\% & 24.8\% & 0.85 & 35.9\% & 4.2 \\
+ & DtACI (cap) & 19.4\% & 21.3\% & 0.85 & 34.0\% & 5.5 \\
+ & \textbf{UP-VaR} & 19.8\% & 22.1\% & 0.89 & 35.1\% & 4.5 \\
+\midrule
+Held-out & Buy \& hold & 17.7\% & 30.2\% & 0.46 & 48.3\% & 0.0 \\
+ & RiskMetrics & 14.2\% & 24.2\% & 0.46 & 40.7\% & 3.2 \\
+ & SF-OGD 1 & 12.4\% & 21.3\% & 0.47 & 38.2\% & 3.9 \\
+ & DtACI (cap) & 10.7\% & 18.4\% & 0.44 & 34.9\% & 5.1 \\
+ & \textbf{UP-VaR} & 11.0\% & 19.2\% & 0.43 & 35.8\% & 4.2 \\
+\bottomrule
+\end{tabular}
+\end{table}

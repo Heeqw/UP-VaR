@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Comparisons H1--H7, fixed in the study protocol before the formal runs, on the development set (4 assets) and the held-out set (5 assets), test period 2020--2026, EWMA volatility. The held-out set was evaluated once, with the code and constants frozen. The last column reports whether the conclusion points the same way on both sets (H6).}
+\label{tab:dev-vs-heldout}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{cllll}
+\toprule
+ & Comparison & Dev & Held-out & Same direction \\
+\midrule
+H1 & Pass both at $\alpha\in\{2.5,1\}\%$: UP-OCP / UP-J-lin / UP-S-lin & 0/8 / 0/8 / 8/8 & 0/10 / 0/10 / 8/10 & \checkmark \\
+ & Mean $|\hat p-\alpha|/\alpha$ at $\alpha=1\%$: UP-OCP $\to$ UP-S-lin & 0.60 $\to$ 0.37 & 0.56 $\to$ 0.40 & \checkmark \\
+\midrule
+H2 & DtACI (raw) days with $\mathrm{VaR}=+\infty$ at $\alpha=1\%$: mean [min, max] & 17.8\% [12.7\%, 20.9\%] & 24.9\% [17.8\%, 34.5\%] & \checkmark \\
+\midrule
+H3 & UP-VaR vs UP-S-lin at $\alpha=1\%$: lower tick loss (assets) & 4/4 & 5/5 & \checkmark \\
+ & Mean p95 VaR at $\alpha=1\%$: UP-S-lin $\to$ UP-VaR & 29.5\% $\to$ 15.4\% & 22.1\% $\to$ 13.3\% & \checkmark \\
+\midrule
+H4 & Pass both (all $\alpha$): UP-VaR & 12/12 & 15/15 &  \\
+ & Pass both: DtACI-cap / DtACI-raw / KT & 12/12 / 12/12 / 0/12 & 14/15 / 14/15 / 0/15 &  \\
+ & Pass both: GARCH-t / RiskMetrics / HS-250 & 9/12 / 4/12 / 4/12 & 10/15 / 4/15 / 5/15 &  \\
+ & UP-VaR passes at least as often as every finite-VaR rival & yes & yes & \checkmark \\
+ & UP-VaR vs DtACI-cap at $\alpha=1\%$: lower tick loss; DM-significant & 4/4; 3/4 & 4/5; 2/5 & \checkmark \\
+\midrule
+H5 & Pass both: SF-OGD 0.01 / 0.1 / 1 / 10 & 0/12 / 0/12 / 12/12 / 11/12 & 0/15 / 0/15 / 13/15 / 13/15 & \checkmark \\
+ & UP-VaR tick-loss gap vs oracle-LR SF-OGD: median [min, max] & +5.8\% [+1.1, +15.4] & +6.3\% [-6.0, +16.7] & \checkmark \\
+\midrule
+H7 & Pass both: KT $\to$ KT-S-log & 0/12 $\to$ 6/12 & 0/15 $\to$ 8/15 & \checkmark \\
+\bottomrule
+\end{tabular}}
+\end{table}
