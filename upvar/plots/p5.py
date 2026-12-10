@@ -58,59 +58,92 @@ def _pct(x: float, nd: int = 1) -> str:
 
 # --------------------------------------------------------------------------- 图 1：流程图
 def _make_fig1(out_dir: Path) -> list[Path]:
+    """图 1：UP-VaR 流程。论文风格：Times 字体 + STIX 数学、白底细线框、只有我们的两处修改用强调色。
+
+    坐标单位就是英寸（axes 铺满整张图），所以圆形标记不会变形。
+    """
     import matplotlib.pyplot as plt
-    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 
-    ours, grey, fill_ours, fill = "#0072B2", "#4D4D4D", "#E8F1F8", "#F4F4F4"
-    fig, ax = plt.subplots(figsize=(WIDTH_FULL, 2.5))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 50)
-    ax.axis("off")
+    W, H = WIDTH_FULL, 1.55
+    ink, mute, accent, tint = "#1A1A1A", "#5A5A5A", "#1F5FA8", "#EEF3FA"
+    rc = {"font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral", "DejaVu Serif"],
+          "mathtext.fontset": "stix", "font.size": 9, "axes.linewidth": 0}
+    with plt.rc_context(rc):
+        fig = plt.figure(figsize=(W, H))
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_xlim(0, W)
+        ax.set_ylim(0, H)
+        ax.axis("off")
 
-    def box(x, y, w, h, title, body, color=grey, face=fill):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.0",
-                                    linewidth=1.1 if color == ours else 0.7, edgecolor=color, facecolor=face))
-        ax.text(x + w / 2, y + h - 2.2, title, ha="center", va="top", fontsize=6.6, weight="bold", color=color)
-        ax.text(x + w / 2, y + (h - 5.0) / 2, body, ha="center", va="center", fontsize=6.1, linespacing=1.4)
-        return x, y, w, h
+        def box(x0, x1, yc, h, text, edge=ink, size=9, lw=0.6):
+            ax.add_patch(FancyBboxPatch((x0, yc - h / 2), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.03",
+                                        lw=lw, ec=edge, fc="white", zorder=2))
+            ax.text((x0 + x1) / 2, yc, text, ha="center", va="center", fontsize=size, color=ink, zorder=3)
 
-    def arrow(p, q, color=grey, rad=0.0):
-        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=7, linewidth=0.8,
-                                     color=color, connectionstyle=f"arc3,rad={rad}", shrinkA=1, shrinkB=1))
+        def label(x, y, text, color=mute, size=8, style="normal"):
+            ax.text(x, y, text, ha="center", va="bottom", fontsize=size, color=color, style=style)
 
-    def right(b):
-        return b[0] + b[2] + 0.4, b[1] + b[3] / 2
+        def arrow(p, q, color=ink):
+            ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=6.5, lw=0.6, color=color,
+                                         shrinkA=0, shrinkB=0, zorder=4))
 
-    def left(b):
-        return b[0] - 0.4, b[1] + b[3] / 2
+        def mark(x, y, n):
+            ax.add_patch(Circle((x, y), 0.064, fc="white", ec=accent, lw=0.6, zorder=5))
+            ax.text(x, y - 0.004, str(n), ha="center", va="center", fontsize=6.5, color=accent, zorder=6)
 
-    # 第一行：数据 → 因果预测 → 标准化分数
-    y1, h1 = 34, 13
-    a1 = box(2, y1, 20, h1, "Data", "prices $P_t$, returns $r_t$")
-    a2 = box(28, y1, 32, h1, "Causal forecasts",
-             r"$\hat\mu_t,\hat\sigma_t$ from $r_{1:t-1}$" + "\n" + r"(EWMA; GARCH-$t$ in E6)")
-    a3 = box(66, y1, 32, h1, "Standardized score", r"$S_t=(\hat\mu_t-r_t)/\hat\sigma_t$")
-    arrow(right(a1), left(a2))
-    arrow(right(a2), left(a3))
+        yc, h = 0.98, 0.40          # 主行中线与框高
+        top = yc + h / 2 + 0.05      # 框上方的阶段名
 
-    # 第二行：② 对数域输入 → ① 修正后的 UP → ② 换回分数尺度得到 VaR → 回测
-    y2, h2 = 10, 16
-    b1 = box(2, y2, 17, h2, "② Log domain", r"UP sees $e^{S_t}$", ours, fill_ours)
-    b2 = box(24, y2, 29, h2, "① Corrected UP-OCP",
-             r"$\alpha_{\rm eff}=\alpha-k_S\sqrt{\alpha(1-\alpha)/T}$" + "\n" + r"threshold $\hat t_t$", ours, fill_ours)
-    b3 = box(58, y2, 20, h2, "② Back to VaR",
-             r"$s_t=\ln\hat t_t$" + "\n" + r"$\mathrm{VaR}_t=s_t\hat\sigma_t-\hat\mu_t$", ours, fill_ours)
-    b4 = box(83, y2, 15, h2, "Backtests", "Kupiec,\nChristoffersen,\ntick loss, DM")
-    arrow((a3[0] + 4, y1 - 0.4), (b1[0] + b1[2] - 3, y2 + h2 + 0.4), rad=-0.10)
-    arrow(right(b1), left(b2), ours)
-    arrow(right(b2), left(b3), ours)
-    arrow(right(b3), left(b4))
-    # 突破指示反馈给 UP 的财富更新（弧线在框下方，文字在弧线更下方）
-    arrow((b3[0] + b3[2] / 2, y2 - 0.4), (b2[0] + b2[2] / 2, y2 - 0.4), grey, rad=-0.25)
-    ax.text((b2[0] + b2[2] / 2 + b3[0] + b3[2] / 2) / 2, 1.0,
-            r"breach $\mathbb{1}\{r_t<-\mathrm{VaR}_t\}$ updates UP's wealth",
-            ha="center", va="bottom", fontsize=5.9, color=grey)
-    return [savefig(fig, out_dir / "fig1_pipeline.pdf")]
+        # 输入 → 因果预测 → 标准化分数
+        ax.text(0.17, yc, r"$r_t$", ha="center", va="center", fontsize=10)
+        label(0.17, top, "returns")
+        arrow((0.30, yc), (0.46, yc))
+        box(0.46, 1.30, yc, h, r"$\hat\mu_t,\ \hat\sigma_t$")
+        label(0.88, top, "causal forecast")
+        arrow((1.30, yc), (1.46, yc))
+        box(1.46, 2.42, yc, h, r"$S_t=\dfrac{\hat\mu_t-r_t}{\hat\sigma_t}$")
+        label(1.94, top, "standardized score")
+        arrow((2.42, yc), (2.72, yc))
+
+        # UP-VaR 校准层（虚线框）：e^(.) → UP-OCP(α_eff) → ln(.)
+        bx0, bx1, by0, by1 = 2.60, 4.50, yc - 0.33, yc + 0.33
+        ax.add_patch(FancyBboxPatch((bx0, by0), bx1 - bx0, by1 - by0, boxstyle="round,pad=0,rounding_size=0.05",
+                                    lw=0.7, ec=accent, fc=tint, ls=(0, (3, 2)), zorder=1))
+        label((bx0 + bx1) / 2, by1 + 0.04, "UP-VaR calibration (parameter-free)", color=accent, size=8, style="italic")
+        hi = 0.30
+        box(2.72, 3.08, yc, hi, r"$e^{(\cdot)}$", edge=accent, lw=0.8)
+        arrow((3.08, yc), (3.20, yc))
+        box(3.20, 4.02, yc, hi, r"UP-OCP$(\alpha_{\mathrm{eff}})$", edge=accent, lw=0.8, size=8.5)
+        arrow((4.02, yc), (4.14, yc))
+        box(4.14, 4.40, yc, hi, r"$\ln$", edge=accent, lw=0.8)
+        mark(3.08, yc + hi / 2, 2)
+        mark(4.02, yc + hi / 2, 1)
+        mark(4.40, yc + hi / 2, 2)
+
+        # 输出 VaR
+        arrow((4.40, yc), (4.66, yc))
+        ax.text(4.79, yc - 0.004, r"$s_t$", ha="center", va="center", fontsize=9)
+        arrow((4.90, yc), (5.02, yc))
+        ax.text(5.26, yc, r"$\mathrm{VaR}_t$", ha="center", va="center", fontsize=10)
+        label(5.26, top, "VaR quote")
+
+        # 突破反馈：VaR → UP-OCP（框下方折线）
+        yb = by0 - 0.17
+        ax.plot([5.26, 5.26, 3.61], [yc - 0.12, yb, yb], color=mute, lw=0.6, solid_capstyle="butt", zorder=4)
+        arrow((3.61, yb), (3.61, yc - hi / 2), color=mute)
+        ax.text(4.44, yb - 0.035, r"breach $\mathbf{1}\{r_t<-\mathrm{VaR}_t\}$ updates the bet",
+                ha="center", va="top", fontsize=7.5, color=mute)
+
+        # 两处修改的图例
+        yl = 0.12
+        mark(0.10, yl, 1)
+        ax.text(0.20, yl, r"$\alpha$-scaled correction: $\alpha_{\mathrm{eff}}=\alpha-k_S\sqrt{\alpha(1-\alpha)/T}$",
+                ha="left", va="center", fontsize=8, color=ink)
+        mark(3.06, yl, 2)
+        ax.text(3.16, yl, r"log-domain betting: bet on $e^{S_t}$, quote $s_t=\ln\hat t_t$",
+                ha="left", va="center", fontsize=8, color=ink)
+        return [savefig(fig, out_dir / "fig1_pipeline.pdf")]
 
 
 # --------------------------------------------------------------------------- 表 6：开发集 vs 留出集（H1–H5、H7 → H6）
