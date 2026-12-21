@@ -85,7 +85,6 @@ python scripts/hash_results.py runA runB       # Byte-level reproducibility veri
 └── third_party/up_for_ocp/      # UP-OCP reference implementation (MIT license retained)
 ```
 
-> The LaTeX manuscript source and presentation deck live on the [`report`](../../tree/report) branch.
 
 ## License & Acknowledgments
 
