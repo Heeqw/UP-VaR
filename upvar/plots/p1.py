@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
-from upvar.plots.style import WIDTH_FULL, savefig
+from upvar.plots.style import WIDTH_FULL, apply_style, savefig
 
 PAPER_E0 = {
     "AAPL": {"UP": 0.932, "DtACI": 0.958},
@@ -28,21 +30,51 @@ def _fig2_e0(results_dir: Path, out_dir: Path) -> Path | None:
     if not src.exists():
         print("p1/fig2 skip: missing results/e0/coverage.csv, run scripts/reproduce_e0.py first")
         return None
+    apply_style()
     df = pd.read_csv(src)
     tickers = [t for t in ["AAPL", "AMZN", "GOOGL"] if t in set(df["ticker"])]
-    x = list(range(len(tickers)))
-    w = 0.2
-    fig, ax = plt.subplots(figsize=(WIDTH_FULL, WIDTH_FULL * 0.55))
-    for i, method in enumerate(["UP", "DtACI"]):
-        rep = [float(df[(df.ticker == t) & (df.method == method)]["coverage"].iloc[0]) for t in tickers]
+    x = np.arange(len(tickers), dtype=float)
+    w = 0.16
+    offsets = {
+        ("UP", "paper"): -0.27,
+        ("UP", "repro"): -0.10,
+        ("DtACI", "paper"): +0.10,
+        ("DtACI", "repro"): +0.27,
+    }
+    colors = {
+        ("UP", "paper"): "#92C5DE",
+        ("UP", "repro"): "#0072B2",
+        ("DtACI", "paper"): "#FDBB84",
+        ("DtACI", "repro"): "#D55E00",
+    }
+    labels = {
+        ("UP", "paper"): "UP-OCP (original paper)",
+        ("UP", "repro"): "UP-OCP (reproduced)",
+        ("DtACI", "paper"): "DtACI (original paper)",
+        ("DtACI", "repro"): "DtACI (reproduced)",
+    }
+
+    fig, ax = plt.subplots(figsize=(WIDTH_FULL, 2.65))
+    for method in ["UP", "DtACI"]:
         pap = [PAPER_E0[t][method] for t in tickers]
-        ax.bar([p + (i * 2 - 1) * w / 2 - w / 2 for p in x], pap, w, label=f"{method} paper", alpha=0.5)
-        ax.bar([p + (i * 2 - 1) * w / 2 + w / 2 for p in x], rep, w, label=f"{method} reproduced")
-    ax.set_xticks(x, tickers)
-    ax.set_ylabel("coverage (alpha=0.05)")
-    ax.set_ylim(0.88, 1.0)
-    ax.legend(ncols=2)
-    ax.set_title("Fig.2 E0: paper coverage replication (mean over t>=T_burnin)")
+        rep = [float(df[(df.ticker == t) & (df.method == method)]["coverage"].iloc[0]) for t in tickers]
+        for kind, vals in [("paper", pap), ("repro", rep)]:
+            pos = x + offsets[(method, kind)]
+            bars = ax.bar(pos, vals, width=w, color=colors[(method, kind)],
+                          label=labels[(method, kind)], edgecolor="white", linewidth=0.5, zorder=3)
+            for b, v in zip(bars, vals):
+                ax.text(b.get_x() + b.get_width() / 2, v + 0.0012, f"{v:.3f}",
+                        ha="center", va="bottom", fontsize=6.8, color="#333333")
+
+    ax.axhline(0.95, color="#444444", linestyle=":", linewidth=1.0, zorder=2, label="Target (0.95)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(tickers)
+    ax.set_ylabel(r"Empirical Coverage ($\alpha = 5\%$)")
+    ax.set_ylim(0.90, 0.978)
+    ax.yaxis.grid(True, linestyle="-", alpha=0.25, zorder=0)
+    ax.set_axisbelow(True)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=3, frameon=False, fontsize=7.5)
+    fig.tight_layout()
     return savefig(fig, out_dir / "fig2_e0_coverage.pdf")
 
 
@@ -58,31 +90,60 @@ def _fig3_paths(results_dir: Path, out_dir: Path) -> Path | None:
     for t in ["SPY", "BTC-USD"]:
         df = _load_var(results_dir, t)
         if df is None:
-            print(f"p1/fig3 skip: missing results/var/{t}.csv (draw after P5 runs E1/E3)")
+            print(f"p1/fig3 skip: missing results/var/{t}.csv (draw after running E1/E3)")
             return None
         need[t] = df
-    fig, axes = plt.subplots(2, 1, figsize=(WIDTH_FULL, WIDTH_FULL * 1.1), sharex=True)
-    for ax, ticker in zip(axes, ["SPY", "BTC-USD"]):
+    apply_style()
+    method_specs = [
+        ("UP-S-lin-std", "UP-S-lin",      "#D55E00", "-",  1.15, 0.90, 3),
+        ("UP-S-log-std", "UP-VaR (Ours)", "#0072B2", "-",  1.55, 1.00, 4),
+        ("SFOGD1",       "SF-OGD (1.0)",  "#009E73", "-.", 1.05, 0.90, 3),
+        ("DtACI-raw",    "DtACI (raw)",   "#7570B3", "--", 1.00, 0.85, 2),
+    ]
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH_FULL, 4.5), sharex=True)
+    for idx, (ax, ticker, panel_lbl) in enumerate(zip(axes, ["SPY", "BTC-USD"], ["(a) SPY", "(b) BTC-USD"])):
         df = need[ticker]
         sub = df[(df["alpha"] == 0.01) & (df["vol"] == "ewma")
-                 & (df["date"] >= "2020-01-01") & (df["date"] < "2021-01-01")]
+                 & (df["date"] >= "2020-01-01") & (df["date"] <= "2020-12-31")]
         if sub.empty:
-            ax.set_title(f"{ticker} 2020 (no alpha=0.01/ewma rows)")
+            ax.set_title(f"{panel_lbl} (no alpha=0.01/ewma rows)", loc="left")
             continue
-        for m in FIG3_METHODS:
+        finite_max = 0.0
+        for m, *_ in method_specs:
+            s = sub[sub["method"] == m]["var"]
+            fin = s[np.isfinite(s)]
+            if not fin.empty:
+                finite_max = max(finite_max, float(fin.max()) * 100.0)
+        for m, disp, col, ls, lw, alp, zo in method_specs:
             s = sub[sub["method"] == m].sort_values("date")
             if s.empty:
                 continue
-            ax.plot(s["date"], s["var"], lw=1.0, label=m)
-            if m == "DtACI-raw" and "var_is_inf" in s:
+            y = s["var"].to_numpy(dtype=float) * 100.0
+            y_plot = np.where(np.isfinite(y), y, np.nan)
+            ax.plot(s["date"], y_plot, color=col, linestyle=ls, linewidth=lw, alpha=alp,
+                    label=disp if idx == 0 else None, zorder=zo)
+            if m == "DtACI-raw" and "var_is_inf" in s.columns:
                 infd = s[s["var_is_inf"].astype(bool)]
-                if not infd.empty:
-                    top = float(s["var"].replace([float("inf")], float("nan")).max())
-                    ax.scatter(infd["date"], [top] * len(infd), s=8, label="DtACI-raw inf days")
-        ax.set_title(f"{ticker} daily VaR in 2020 (alpha=0.01, ewma)")
-        ax.set_ylabel("VaR")
-    axes[0].legend(ncols=2, fontsize=7)
-    fig.autofmt_xdate()
+                if not infd.empty and finite_max > 0:
+                    y_tick = finite_max * 1.07
+                    ax.scatter(infd["date"], np.full(len(infd), y_tick),
+                               marker="|", s=28, linewidths=1.1, color="#C0392B",
+                               label=r"DtACI (raw): $\mathrm{VaR}=+\infty$" if idx == 0 else None,
+                               zorder=5)
+        if finite_max > 0:
+            ax.set_ylim(0, finite_max * 1.15)
+        ax.set_title(rf"{panel_lbl} ($\alpha = 1\%$, EWMA)", fontweight="bold", loc="left", pad=5)
+        ax.set_ylabel("Daily VaR (%)")
+        ax.yaxis.grid(True, linestyle="-", alpha=0.25, zorder=0)
+        ax.set_axisbelow(True)
+
+    axes[-1].xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+    axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    handles, labels = axes[0].get_legend_handles_labels()
+    if handles:
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 1.02),
+                   ncol=3, frameon=False, fontsize=8, columnspacing=1.2)
+    fig.tight_layout(rect=[0, 0, 1, 0.90])
     return savefig(fig, out_dir / "fig3_var_paths_2020.pdf")
 
 
